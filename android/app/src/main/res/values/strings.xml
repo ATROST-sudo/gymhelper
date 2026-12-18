@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GYMhelper</string>
+    <string name="title_activity_main">GYMhelper</string>
+    <string name="package_name">com.rostik.gymhelper</string>
+    <string name="custom_url_scheme">com.rostik.gymhelper</string>
+</resources>
