@@ -1304,6 +1304,20 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.72),
         0 0 18px color-mix(in srgb, var(--accent, #a855f7) 55%, transparent) !important;
     }
+    html[data-glass-mode="lite"] *,
+html[data-glass-mode="lite"] *::before,
+html[data-glass-mode="lite"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+}
+
+html[data-glass-mode="lite"] .glass,
+html[data-glass-mode="lite"] [class*="glass"] {
+  background: rgba(20, 22, 28, 0.92) !important;
+  box-shadow: none !important;
+}
+
 </style>
   <script>
     (function () {
@@ -2238,16 +2252,20 @@
       el.style.setProperty('--glass-sat', satPct + '%');
       el.style.setProperty('--glass-contrast', contrastPct + '%');
       el.style.setProperty('--glass-shine', shineVal);
+        const isLite = g.mode === 'lite' || !g.enabled;
+  el.setAttribute('data-glass-mode', isLite ? 'lite' : 'full');
 
-      const dispEl = document.getElementById('liquidDisplacement');
-      if (g.enabled && liq > 0 && dispEl) {
-        const scale = Math.round((liq / 100) * 10);
-        dispEl.setAttribute('scale', String(scale));
-        el.style.setProperty('--glass-liquid-filter', 'url(#gymLiquidGlassFilter)');
-      } else {
-        if (dispEl) dispEl.setAttribute('scale', '0');
-        el.style.setProperty('--glass-liquid-filter', 'none');
-      }
+  const dispEl = document.getElementById('liquidDisplacement');
+  if (!isLite && g.enabled && liq > 0 && dispEl) {
+    const scale = Math.round((liq / 100) * 18);
+    dispEl.setAttribute('scale', String(scale));
+    el.style.setProperty('--glass-liquid-filter', 'url(#gymLiquidGlassFilter)');
+  } else {
+    if (dispEl) dispEl.setAttribute('scale', '0');
+    el.style.setProperty('--glass-blur', '0px');
+    el.style.setProperty('--glass-liquid-filter', 'none');
+  }
+
     }
 
     function applyThemeAndAccent() {
