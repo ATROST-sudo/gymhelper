@@ -65,15 +65,19 @@ public class GymBackupPlugin extends Plugin {
     private void handleGoogleSignInResult(PluginCall call, ActivityResult result) {
         if (call == null) return;
 
-        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
-            call.reject("Вход в Google отменён или не завершён");
+        int code = result.getResultCode();
+        Intent data = result.getData();
+
+        if (data == null) {
+            call.reject("resultCode=" + code + ", data=null");
             return;
         }
 
-        Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(result.getData());
-        task.addOnSuccessListener(account -> {
+        Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
+        try {
+            GoogleSignInAccount account = task.getResult(com.google.android.gms.common.api.ApiException.class);
             if (account == null || account.getAccount() == null) {
-                call.reject("Не удалось получить аккаунт Google");
+                call.reject("resultCode=" + code + ", account=null");
                 return;
             }
             new Thread(() -> {
@@ -84,10 +88,14 @@ public class GymBackupPlugin extends Plugin {
                     res.put("expiresIn", 3600);
                     call.resolve(res);
                 } catch (Exception e) {
-                    call.reject("Ошибка получения accessToken: " + e.getMessage(), e);
+                    call.reject("tokenErr: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
                 }
             }).start();
-        }).addOnFailureListener(e -> call.reject("Google Sign-In ошибка: " + e.getMessage(), e));
+        } catch (com.google.android.gms.common.api.ApiException e) {
+            call.reject("resultCode=" + code + ", statusCode=" + e.getStatusCode() + ", msg=" + e.getMessage(), e);
+        } catch (Exception e) {
+            call.reject("resultCode=" + code + ", err=" + e.getMessage(), e);
+        }
     }
 
     @PluginMethod
