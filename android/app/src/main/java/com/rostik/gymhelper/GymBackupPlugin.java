@@ -1,19 +1,32 @@
 package com.rostik.gymhelper;
 
+import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 
+import androidx.activity.result.ActivityResult;
+
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import com.google.android.gms.auth.GoogleAuthUtil;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.Scope;
+import com.google.android.gms.tasks.Task;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -32,6 +45,50 @@ import java.util.List;
 public class GymBackupPlugin extends Plugin {
 
     private static final String REL_DIR = Environment.DIRECTORY_DOCUMENTS + "/GYMhelper/backups";
+    private static final String DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+    private static final String TOKEN_SCOPES = "oauth2:https://www.googleapis.com/auth/drive.appdata openid profile email";
+
+    @PluginMethod
+    public void startGoogleAuth(PluginCall call) {
+        GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestEmail()
+                .requestProfile()
+                .requestScopes(new Scope(DRIVE_APPDATA_SCOPE))
+                .build();
+
+        GoogleSignInClient client = GoogleSignIn.getClient(getContext(), gso);
+        Intent signInIntent = client.getSignInIntent();
+        startActivityForResult(call, signInIntent, "handleGoogleSignInResult");
+    }
+
+    @ActivityCallback
+    private void handleGoogleSignInResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            call.reject("Вход в Google отменён или не завершён");
+            return;
+        }
+
+        Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(result.getData());
+        task.addOnSuccessListener(account -> {
+            if (account == null || account.getAccount() == null) {
+                call.reject("Не удалось получить аккаунт Google");
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    String accessToken = GoogleAuthUtil.getToken(getContext(), account.getAccount(), TOKEN_SCOPES);
+                    JSObject res = new JSObject();
+                    res.put("accessToken", accessToken);
+                    res.put("expiresIn", 3600);
+                    call.resolve(res);
+                } catch (Exception e) {
+                    call.reject("Ошибка получения accessToken: " + e.getMessage(), e);
+                }
+            }).start();
+        }).addOnFailureListener(e -> call.reject("Google Sign-In ошибка: " + e.getMessage(), e));
+    }
 
     @PluginMethod
     public void saveBackup(PluginCall call) {
