@@ -44,9 +44,8 @@ jobs:
           
       - name: Print APK SHA-1
         run: |
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          echo "APK: $APK"
-          keytool -printcert -jarfile "$APK" | grep -i "SHA1:" || unzip -p "$APK" "META-INF/*.RSA" "META-INF/*.DSA" | keytool -printcert | grep -i "SHA1:"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -i "SHA1:"
+
 
 
       - name: Upload APK
