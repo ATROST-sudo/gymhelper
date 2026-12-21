@@ -36,19 +36,17 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Restore keystore
+        run: |
+          mkdir -p "$HOME/.android"
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$HOME/.android/debug.keystore"
+
       - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Dump debug keystore base64
-        run: |
-          KS="$HOME/.android/debug.keystore"
-          [ -f "$KS" ] || KS="/root/.android/debug.keystore"
-          base64 -w 0 "$KS"
-          echo ""
-          
       - name: Print APK SHA-1
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
@@ -61,3 +59,4 @@ jobs:
         with:
           name: GYMhelper-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
