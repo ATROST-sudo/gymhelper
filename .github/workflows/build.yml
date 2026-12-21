@@ -41,6 +41,13 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Dump debug keystore base64
+        run: |
+          KS="$HOME/.android/debug.keystore"
+          [ -f "$KS" ] || KS="/root/.android/debug.keystore"
+          base64 -w 0 "$KS"
+          echo ""
           
       - name: Print APK SHA-1
         run: |
