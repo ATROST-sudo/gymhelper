@@ -36,11 +36,11 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Restore or create keystore
+      - name: Use fixed keystore
         run: |
           mkdir -p "$HOME/.android"
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > "$HOME/.android/debug.keystore"
+          if [ -f "android/debug.keystore" ]; then
+            cp "android/debug.keystore" "$HOME/.android/debug.keystore"
           else
             keytool -genkeypair -v \
               -keystore "$HOME/.android/debug.keystore" \
@@ -48,6 +48,7 @@ jobs:
               -alias androiddebugkey \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
+            cp "$HOME/.android/debug.keystore" "android/debug.keystore"
           fi
 
       - name: Build Debug APK
@@ -62,6 +63,12 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
           echo "Using: $APKSIGNER"
           "$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-1"
+
+      - name: Upload Keystore (for saving once)
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-keystore
+          path: android/debug.keystore
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
